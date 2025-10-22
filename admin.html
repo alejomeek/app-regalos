@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administrador - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f8fafc; }
+        .stat-card {
+            border-left: 4px solid #3b82f6;
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gray-100">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <div class="flex justify-center items-center gap-8 mb-8">
+            <img src="https://firebasestorage.googleapis.com/v0/b/regalos-navidad-2dd4f.firebasestorage.app/o/logos%2Fimages.png?alt=media&token=fc7aa939-01b4-4481-a8f4-e4855468f005" alt="Logo Colsubsidio" class="h-12">
+            <img src="https://firebasestorage.googleapis.com/v0/b/regalos-navidad-2dd4f.firebasestorage.app/o/logos%2Flogo%20transparente%20(1).png?alt=media&token=dc6ab074-a06f-44e9-b1e3-52efab5b3a25" alt="Logo Jugando y Educando" class="h-16">
+        </div>
+
+        <div class="mb-8 text-center">
+            <h1 class="text-4xl font-bold text-gray-800">Dashboard de Selección</h1>
+            <p class="text-gray-600">Reporte en tiempo real del progreso de la selección de regalos.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="stat-card bg-white p-6 rounded-lg shadow">
+                <h3 class="text-gray-500 text-sm font-semibold uppercase">Total Empleados</h3>
+                <p id="total-employees" class="text-3xl font-bold text-gray-800">0</p>
+            </div>
+            <div class="stat-card bg-white p-6 rounded-lg shadow">
+                <h3 class="text-gray-500 text-sm font-semibold uppercase">Empleados Completados</h3>
+                <p id="completed-employees" class="text-3xl font-bold text-gray-800">0</p>
+            </div>
+            <div class="stat-card bg-white p-6 rounded-lg shadow">
+                <h3 class="text-gray-500 text-sm font-semibold uppercase">Regalos Seleccionados</h3>
+                <p id="total-gifts" class="text-3xl font-bold text-gray-800">0</p>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <div class="flex flex-wrap justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4 sm:mb-0">Reporte por Producto</h2>
+                <div class="flex items-center">
+                    <button id="export-excel-btn" class="bg-green-600 text-white font-bold py-2 px-5 rounded-lg hover:bg-green-700 transition duration-300">
+                        Exportar a Excel
+                    </button>
+                </div>
+            </div>
+             <p id="loading-message" class="text-gray-500 my-2 hidden">Generando archivo, por favor espera...</p>
+
+            <div id="product-report" class="space-y-4">
+                <p class="text-gray-500">Cargando reporte...</p>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mt-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Progreso por Departamento y Acopio</h2>
+            <div id="acopio-report" class="space-y-4">
+                <p class="text-gray-500">Cargando reporte...</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // --- CONFIGURACIÓN DE FIREBASE ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyC0Zp5uakjNrLqk_zjzKLkBdo4mcdWX0T4",
+            authDomain: "regalos-navidad-2dd4f.firebaseapp.com",
+            projectId: "regalos-navidad-2dd4f",
+            storageBucket: "regalos-navidad-2dd4f.appspot.com",
+            messagingSenderId: "141580337075",
+            appId: "1:141580337075:web:e482094a09bd20219a95c6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // --- ELEMENTOS DEL DOM ---
+        const totalEmployeesEl = document.getElementById('total-employees');
+        const completedEmployeesEl = document.getElementById('completed-employees');
+        const totalGiftsEl = document.getElementById('total-gifts');
+        const productReportEl = document.getElementById('product-report');
+        const acopioReportEl = document.getElementById('acopio-report');
+        const exportBtn = document.getElementById('export-excel-btn');
+        const loadingMessage = document.getElementById('loading-message');
+
+        // --- ESTADO GLOBAL DE DATOS ---
+        let empleadosData = [];
+        let seleccionesData = [];
+        const acopioToDepartamentoMap = new Map(); // Se llena por onSnapshot o getDepartamentosMap
+
+        // --- LÓGICA DEL DASHBOARD EN TIEMPO REAL ---
+        async function initializeDashboard() { // Hacemos esta función async
+            const empleadosRef = collection(db, "empleados");
+            const seleccionesRef = collection(db, "selecciones");
+            const departamentosRef = collection(db, "departamentos");
+
+            // Cargar y construir el mapa de departamentos primero
+            await getDepartamentosMap(); // Aseguramos que el mapa esté listo
+            
+            // Ahora podemos configurar los listeners
+            onSnapshot(departamentosRef, async (snapshot) => {
+                // Si la data de departamentos cambia en tiempo real, volvemos a construir el mapa
+                await getDepartamentosMap(snapshot); // Pasar el snapshot directo para evitar doble fetch
+                renderAcopioReport();
+            });
+            
+            onSnapshot(empleadosRef, (snapshot) => {
+                empleadosData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                updateEmployeeStats(empleadosData);
+                renderAcopioReport(); // Asegúrate de que el mapa de acopios esté cargado antes de esto
+            });
+
+            onSnapshot(seleccionesRef, (snapshot) => {
+                seleccionesData = snapshot.docs.map(doc => doc.data());
+                updateSelectionStats(seleccionesData);
+                renderAcopioReport(); // Asegúrate de que el mapa de acopios esté cargado antes de esto
+            });
+        }
+
+        // Función para obtener y construir el mapa de acopios a departamentos
+        async function getDepartamentosMap(snapshot = null) {
+            acopioToDepartamentoMap.clear();
+            let deptoDocs;
+            if (snapshot) {
+                deptoDocs = snapshot.docs;
+            } else {
+                const deptoSnapshot = await getDocs(collection(db, "departamentos"));
+                deptoDocs = deptoSnapshot.docs;
+            }
+
+            deptoDocs.forEach(doc => {
+                const deptoNombre = doc.id; // El ID del documento es el nombre del departamento
+                const deptoData = doc.data();
+                if (deptoData.centrosDeAcopio && Array.isArray(deptoData.centrosDeAcopio)) {
+                    deptoData.centrosDeAcopio.forEach(acopio => {
+                        acopioToDepartamentoMap.set(acopio, deptoNombre);
+                    });
+                }
+            });
+        }
+
+
+        function updateEmployeeStats(empleados) {
+            totalEmployeesEl.textContent = empleados.length;
+            let completedCount = 0;
+            empleados.forEach(emp => {
+                if (emp.hijos && emp.hijos.length > 0) {
+                    if (emp.hijos.every(hijo => hijo.regaloAsignado === true)) {
+                        completedCount++;
+                    }
+                }
+            });
+            completedEmployeesEl.textContent = completedCount;
+        }
+
+        function updateSelectionStats(selecciones) {
+            totalGiftsEl.textContent = selecciones.length;
+            const productCounts = selecciones.reduce((acc, seleccion) => {
+                const productName = seleccion.nombreProducto || 'Desconocido';
+                acc[productName] = (acc[productName] || 0) + 1;
+                return acc;
+            }, {});
+            productReportEl.innerHTML = '';
+            if (Object.keys(productCounts).length === 0) {
+                productReportEl.innerHTML = '<p class="text-gray-500">Aún no se ha seleccionado ningún regalo.</p>';
+                return;
+            }
+            const sortedProducts = Object.entries(productCounts).sort(([,a],[,b]) => b-a);
+            sortedProducts.forEach(([name, count]) => {
+                const productElement = document.createElement('div');
+                productElement.className = 'flex justify-between items-center p-3 bg-gray-50 rounded-lg';
+                productElement.innerHTML = `<p class="text-gray-700 font-medium">${name}</p><p class="text-blue-600 font-bold text-lg">${count}</p>`;
+                productReportEl.appendChild(productElement);
+            });
+        }
+        
+        function renderAcopioReport() {
+            const totalHijosPorAcopio = {};
+            empleadosData.forEach(emp => {
+                const acopioName = emp.centroAcopio || 'No Asignado';
+                const numHijos = emp.hijos ? emp.hijos.length : 0;
+                totalHijosPorAcopio[acopioName] = (totalHijosPorAcopio[acopioName] || 0) + numHijos;
+            });
+            const seleccionadosPorAcopio = {};
+            const empleadosMap = new Map(empleadosData.map(e => [e.id, e]));
+            seleccionesData.forEach(seleccion => {
+                const empleado = empleadosMap.get(seleccion.cedulaEmpleado);
+                const acopioName = empleado ? empleado.centroAcopio || 'No Asignado' : 'No Asignado';
+                seleccionadosPorAcopio[acopioName] = (seleccionadosPorAcopio[acopioName] || 0) + 1;
+            });
+            const deptoReports = {};
+            for (const acopioName in totalHijosPorAcopio) {
+                const total = totalHijosPorAcopio[acopioName];
+                const selected = seleccionadosPorAcopio[acopioName] || 0;
+                const percentage = total > 0 ? (selected / total) * 100 : 0;
+                // Aquí el mapa ya debería estar cargado
+                const deptoName = acopioToDepartamentoMap.get(acopioName) || 'Departamento Desconocido'; 
+                if (!deptoReports[deptoName]) deptoReports[deptoName] = [];
+                deptoReports[deptoName].push({ name: acopioName, selected, total, percentage });
+            }
+            acopioReportEl.innerHTML = '';
+            if (Object.keys(deptoReports).length === 0) {
+                acopioReportEl.innerHTML = '<p class="text-gray-500">No hay centros de acopio para reportar.</p>';
+                return;
+            }
+            const sortedDeptos = Object.keys(deptoReports).sort();
+            sortedDeptos.forEach(deptoName => {
+                const deptoContainer = document.createElement('div');
+                deptoContainer.className = 'mb-6';
+                deptoContainer.innerHTML = `<h3 class="text-xl font-bold text-gray-700 border-b pb-2 mb-3">${deptoName}</h3>`;
+                const sortedAcopios = deptoReports[deptoName].sort((a,b) => a.name.localeCompare(b.name));
+                sortedAcopios.forEach(acopio => {
+                    const acopioElement = document.createElement('div');
+                    acopioElement.className = 'p-3 flex justify-between items-center';
+                    acopioElement.innerHTML = `
+                        <p class="text-gray-700 font-medium">${acopio.name}</p>
+                        <div class="text-right">
+                            <span class="text-gray-800 font-semibold">${acopio.selected} de ${acopio.total}</span>
+                            <span class="text-gray-500 text-sm ml-2">(${acopio.percentage.toFixed(0)}% completado)</span>
+                        </div>
+                    `;
+                    deptoContainer.appendChild(acopioElement);
+                });
+                acopioReportEl.appendChild(deptoContainer);
+            });
+        }
+        
+        initializeDashboard(); // Llama a la inicialización
+
+        // --- LÓGICA DE EXPORTACIÓN ---
+        exportBtn.addEventListener('click', exportToExcel);
+
+        async function exportToExcel() {
+            loadingMessage.classList.remove('hidden');
+            exportBtn.disabled = true;
+            exportBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            try {
+                // Aseguramos que el mapa de departamentos esté actualizado para la exportación
+                await getDepartamentosMap(); 
+
+                // Obtenemos los datos de empleados y selecciones frescos para la exportación
+                const empleadosSnapshot = await getDocs(collection(db, "empleados"));
+                const seleccionesSnapshot = await getDocs(collection(db, "selecciones"));
+                
+                empleadosData = empleadosSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                seleccionesData = seleccionesSnapshot.docs.map(doc => doc.data());
+
+
+                if (seleccionesData.length === 0) {
+                    alert("No hay regalos seleccionados para exportar.");
+                    return;
+                }
+
+                const dataForExcel = [];
+                const empleadosMap = new Map(empleadosData.map(e => [e.id, e]));
+
+                seleccionesData.forEach(seleccion => {
+                    const empleado = empleadosMap.get(seleccion.cedulaEmpleado);
+                    if (empleado) {
+                        const centroAcopio = empleado.centroAcopio || 'No Asignado';
+                        // Aquí usamos el mapa global que ahora sabemos que está actualizado
+                        const departamento = acopioToDepartamentoMap.get(centroAcopio) || 'Departamento Desconocido'; 
+                        dataForExcel.push({
+                            "Cédula Empleado": seleccion.cedulaEmpleado,
+                            "Nombre Empleado": empleado.nombre,
+                            "Departamento": departamento,
+                            "Centro de Acopio": centroAcopio,
+                            "Dirección": empleado.direccion,
+                            "Nombre Hijo": seleccion.nombreHijo,
+                            "Edad Hijo": seleccion.edadHijo,
+                            "Regalo Seleccionado": seleccion.nombreProducto
+                        });
+                    }
+                });
+
+                dataForExcel.sort((a, b) => {
+                    const cedulaA = parseInt(a["Cédula Empleado"], 10);
+                    const cedulaB = parseInt(b["Cédula Empleado"], 10);
+                    return cedulaA - cedulaB;
+                });
+                
+                const worksheet = XLSX.utils.json_to_sheet(dataForExcel);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Selecciones");
+                XLSX.writeFile(workbook, "Reporte_Seleccion_Regalos.xlsx");
+
+            } catch (error) {
+                console.error("Error al exportar a Excel:", error);
+                alert("Ocurrió un error al exportar el archivo. Revisa la consola.");
+            } finally {
+                loadingMessage.classList.add('hidden');
+                exportBtn.disabled = false;
+                exportBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    </script>
+</body>
+</html>

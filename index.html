@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selección de Regalos Navideños</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f8fafc; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .card { transition: transform 0.2s, box-shadow 0.2s; }
+        .btn-disabled { cursor: not-allowed; background-color: #9ca3af; }
+        .btn-selected { background-color: #16a34a !important; color: white !important; cursor: default; }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body class="flex items-center justify-center min-h-screen">
+    <!-- Main container -->
+    <div class="container mx-auto p-4 w-full">
+
+        <!-- Login view -->
+        <div id="login-view" class="bg-white p-8 rounded-xl shadow-lg text-center max-w-2xl mx-auto">
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-8 mb-8">
+                <img src="https://firebasestorage.googleapis.com/v0/b/regalos-navidad-2dd4f.firebasestorage.app/o/logos%2Fimages.png?alt=media&token=fc7aa939-01b4-4481-a8f4-e4855468f005" alt="Logo Colsubsidio" class="h-10 sm:h-12">
+                <img src="https://firebasestorage.googleapis.com/v0/b/regalos-navidad-2dd4f.firebasestorage.app/o/logos%2Flogo%20transparente%20(1).png?alt=media&token=dc6ab074-a06f-44e9-b1e3-52efab5b3a25" alt="Logo Jugando y Educando" class="h-12 sm:h-16">
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Selección de Regalos Navideños</h1>
+            <p class="text-gray-600 mb-6">Por favor, ingresa tu número de cédula para continuar.</p>
+            <form id="login-form" class="max-w-sm mx-auto">
+                <input type="text" id="cedula-input" placeholder="Número de cédula" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition duration-300">Ingresar</button>
+            </form>
+            <p id="login-error" class="text-red-500 mt-4 font-semibold hidden"></p>
+        </div>
+
+        <!-- Children list view -->
+        <div id="children-view" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white p-8 rounded-xl shadow-lg">
+                 <div class="flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-8 mb-8">
+                    <img src="https://firebasestorage.googleapis.com/v0/b/regalos-navidad-2dd4f.firebasestorage.app/o/logos%2Fimages.png?alt=media&token=fc7aa939-01b4-4481-a8f4-e4855468f005" alt="Logo Colsubsidio" class="h-10 sm:h-12">
+                    <img src="https://firebasestorage.googleapis.com/v0/b/regalos-navidad-2dd4f.firebasestorage.app/o/logos%2Flogo%20transparente%20(1).png?alt=media&token=dc6ab074-a06f-44e9-b1e3-52efab5b3a25" alt="Logo Jugando y Educando" class="h-12 sm:h-16">
+                </div>
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-800">Hola, <span id="employee-name-children"></span></h2>
+                        <div id="children-instructions" class="text-gray-600 mt-2"></div>
+                    </div>
+                    <button id="logout-btn" class="bg-red-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-600 transition duration-300">
+                        Salir
+                    </button>
+                </div>
+                <div id="children-list" class="space-y-4">
+                    <!-- Children list will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Gift selection view -->
+        <div id="gifts-view" class="hidden max-w-7xl mx-auto">
+            <div class="bg-white p-8 rounded-xl shadow-lg mb-6 text-center">
+                <h2 class="text-3xl font-bold text-gray-800" id="child-name-gifts"></h2>
+                <p class="text-gray-600 mt-2">Estos son los regalos disponibles para su edad. Elige una opción y haz clic en "Confirmar Selección" en la parte inferior.</p>
+            </div>
+            <div id="user-message" class="hidden p-4 mb-4 text-sm rounded-lg" role="alert"></div>
+            <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Product cards will be loaded here -->
+            </div>
+            <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                <button id="back-to-children-btn" class="w-full bg-gray-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-600 transition duration-300">
+                    Cancelar y Volver
+                </button>
+                <button id="confirm-selection-btn" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition duration-300 opacity-50 cursor-not-allowed" disabled>
+                    Confirmar Selección
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success modal -->
+    <div id="success-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-20">
+        <div class="p-8 border w-96 shadow-lg rounded-md bg-white text-center">
+            <div class="text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100">
+                    <svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900 mt-4">¡Regalo seleccionado con éxito!</h3>
+                <div class="mt-2 px-7 py-3">
+                    <p class="text-sm text-gray-500">
+                        La selección ha sido guardada.
+                    </p>
+                </div>
+                <div class="items-center px-4 py-3">
+                    <button id="modal-close-btn" class="px-4 py-2 bg-green-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-300">
+                        Continuar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Product detail modal -->
+    <div id="product-detail-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-10">
+        <div class="p-6 border max-w-lg w-full shadow-lg rounded-md bg-white">
+            <div class="text-right">
+                <button id="product-modal-close-btn" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="flex flex-col md:flex-row gap-6">
+                <img id="modal-product-image" src="" alt="Imagen del producto" class="w-full md:w-1/2 h-64 object-cover rounded-lg">
+                <div class="flex flex-col">
+                    <h3 id="modal-product-name" class="text-2xl leading-6 font-bold text-gray-900"></h3>
+                    <p id="modal-product-description" class="mt-4 text-sm text-gray-600 flex-grow"></p>
+                    <div class="mt-6">
+                        <button id="modal-select-btn" class="w-full bg-blue-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-600 transition duration-300">
+                            Seleccionar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, getDoc, collection, getDocs, runTransaction, where, query } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // --- FIREBASE CONFIG ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyC0Zp5uakjNrLqk_zjzKLkBdo4mcdWX0T4",
+            authDomain: "regalos-navidad-2dd4f.firebaseapp.com",
+            projectId: "regalos-navidad-2dd4f",
+            storageBucket: "regalos-navidad-2dd4f.appspot.com",
+            messagingSenderId: "141580337075",
+            appId: "1:141580337075:web:e482094a09bd20219a95c6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // --- GLOBAL STATE ---
+        let currentEmployee = null;
+        let employeeDocRef = null;
+        let tempSelectedGift = null;
+        let currentChildIndex = null;
+
+
+        // --- DOM ELEMENTS ---
+        const loginView = document.getElementById('login-view');
+        const childrenView = document.getElementById('children-view');
+        const giftsView = document.getElementById('gifts-view');
+        const loginForm = document.getElementById('login-form');
+        const cedulaInput = document.getElementById('cedula-input');
+        const loginError = document.getElementById('login-error');
+        const employeeNameChildrenEl = document.getElementById('employee-name-children');
+        const childrenInstructionsEl = document.getElementById('children-instructions');
+        const childrenListEl = document.getElementById('children-list');
+        const childNameGiftsEl = document.getElementById('child-name-gifts');
+        const productsGrid = document.getElementById('products-grid');
+        const userMessage = document.getElementById('user-message');
+        const backToChildrenBtn = document.getElementById('back-to-children-btn');
+        const confirmSelectionBtn = document.getElementById('confirm-selection-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const successModal = document.getElementById('success-modal');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const productDetailModal = document.getElementById('product-detail-modal');
+        const productModalCloseBtn = document.getElementById('product-modal-close-btn');
+        const modalSelectBtn = document.getElementById('modal-select-btn');
+        const modalProductName = document.getElementById('modal-product-name');
+        const modalProductDescription = document.getElementById('modal-product-description');
+        const modalProductImage = document.getElementById('modal-product-image');
+
+
+        // --- VIEW MANAGEMENT ---
+        function showView(viewToShow) {
+            [loginView, childrenView, giftsView].forEach(view => view.classList.add('hidden'));
+            viewToShow.classList.remove('hidden');
+        }
+
+        // --- LOGIN LOGIC ---
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cedula = cedulaInput.value.trim();
+            if (!cedula) return showLoginError("Por favor, ingresa una cédula.");
+
+            try {
+                const docRef = doc(db, "empleados", cedula);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    currentEmployee = { id: docSnap.id, ...docSnap.data() };
+                    employeeDocRef = docRef;
+                    showChildrenView();
+                } else {
+                    showLoginError("Tu cédula no fue encontrada. Por favor, comunícate con el equipo de Recursos Humanos para verificar tu registro.");
+                }
+            } catch (error) {
+                console.error("Error al verificar la cédula:", error);
+                showLoginError("Ocurrió un error. Por favor, intenta de nuevo.");
+            }
+        });
+
+        function showLoginError(message) {
+            loginError.textContent = message;
+            loginError.classList.remove('hidden');
+        }
+        
+        logoutBtn.addEventListener('click', () => {
+            location.reload();
+        });
+
+        // --- CHILDREN VIEW LOGIC ---
+        async function showChildrenView() {
+            employeeNameChildrenEl.textContent = currentEmployee.nombre;
+            childrenListEl.innerHTML = '<p class="text-center">Cargando información...</p>';
+
+            const giftSelections = {};
+            try {
+                const selectionsQuery = query(collection(db, "selecciones"), where("cedulaEmpleado", "==", currentEmployee.id));
+                const selectionsSnapshot = await getDocs(selectionsQuery);
+                selectionsSnapshot.forEach(doc => {
+                    const selection = doc.data();
+                    giftSelections[selection.nombreHijo] = selection.nombreProducto;
+                });
+            } catch (error) {
+                console.error("Error fetching gift selections:", error);
+                childrenListEl.innerHTML = '<p class="text-red-500 text-center">No se pudo cargar la información de los regalos seleccionados.</p>';
+                return;
+            }
+            
+            childrenListEl.innerHTML = ''; 
+
+            const allGiftsAssigned = currentEmployee.hijos.every(hijo => hijo.regaloAsignado);
+            
+            if (allGiftsAssigned) {
+                childrenInstructionsEl.innerHTML = `
+                    <p class="font-bold text-green-700">¡Has completado la selección de regalos para todos tus hijos!</p>
+                    <p>Puedes recoger tus regalos en: <strong class="text-blue-600">${currentEmployee.centroAcopio || 'Centro no asignado'}</strong>.</p>
+                    <p class="mt-2">Esta es la selección que realizaste. Gracias.</p>
+                `;
+            } else {
+                const pendingChildren = currentEmployee.hijos.filter(h => !h.regaloAsignado);
+                const names = pendingChildren.map(h => h.nombreHijo);
+                let namesText = "";
+                if (names.length === 1) namesText = names[0];
+                else if (names.length > 1) namesText = names.slice(0, -1).join(', ') + ' y ' + names.slice(-1);
+                
+                childrenInstructionsEl.innerHTML = `
+                    <p>Haz clic en "Seleccionar Regalo" para elegir un obsequio para <span class="font-bold">${namesText}</span>.</p>
+                    <p class="mt-1">Recuerda que debes recoger tus regalos en: <strong class="text-blue-600">${currentEmployee.centroAcopio || 'Centro no asignado'}</strong>.</p>
+                `;
+            }
+
+            currentEmployee.hijos.forEach((hijo, index) => {
+                const hijoElement = document.createElement('div');
+                let contentHTML = '';
+                if (hijo.regaloAsignado) {
+                    const selectedGiftName = giftSelections[hijo.nombreHijo] || 'Información no disponible';
+                    hijoElement.className = 'flex flex-col sm:flex-row justify-between sm:items-center p-4 border border-green-200 rounded-lg bg-green-50 gap-2';
+                    contentHTML = `
+                        <div>
+                            <p class="font-bold text-lg text-gray-800">${hijo.nombreHijo} (Edad: ${hijo.edad} años)</p>
+                            <p class="text-gray-700 mt-1">Regalo seleccionado: <span class="font-semibold text-green-700">${selectedGiftName}</span></p>
+                        </div>
+                        <div class="text-center bg-green-100 p-2 rounded-md">
+                             <span class="text-lg text-green-600">✓</span>
+                             <p class="text-sm text-green-600 font-bold">Completado</p>
+                        </div>
+                    `;
+                } else {
+                    hijoElement.className = 'flex flex-col sm:flex-row justify-between sm:items-center p-4 border rounded-lg gap-2';
+                    contentHTML = `
+                        <div>
+                            <p class="font-bold text-lg text-gray-800">${hijo.nombreHijo}</p>
+                            <p class="text-gray-600">Edad: ${hijo.edad} años</p>
+                        </div>
+                        <button data-child-index="${index}" class="select-gift-btn w-full sm:w-auto bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Seleccionar Regalo</button>
+                    `;
+                }
+                hijoElement.innerHTML = contentHTML;
+                childrenListEl.appendChild(hijoElement);
+            });
+           
+            document.querySelectorAll('.select-gift-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const childIndex = e.currentTarget.dataset.childIndex;
+                    showGiftsForChild(childIndex);
+                });
+            });
+
+            showView(childrenView);
+        }
+
+        // --- GIFTS VIEW LOGIC ---
+        function getAgeCategory(age) {
+            if (age <= 3) return "0-3";
+            if (age >= 4 && age <= 7) return "4-7";
+            if (age >= 8 && age <= 11) return "8-11";
+            return null;
+        }
+
+        async function showGiftsForChild(childIndex) {
+            currentChildIndex = childIndex;
+            tempSelectedGift = null;
+            const child = currentEmployee.hijos[childIndex];
+            const category = getAgeCategory(child.edad);
+            
+            childNameGiftsEl.textContent = child.nombreHijo;
+            productsGrid.innerHTML = '<p class="col-span-full text-center">Cargando regalos...</p>';
+            confirmSelectionBtn.disabled = true;
+            confirmSelectionBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            showView(giftsView);
+
+            if (!category) {
+                productsGrid.innerHTML = '<p class="col-span-full text-center">No hay una categoría de regalos para esta edad.</p>';
+                return;
+            }
+            
+            try {
+                const q = query(collection(db, "produccion"), where("categoriaEdad", "==", category));
+                const querySnapshot = await getDocs(q);
+                productsGrid.innerHTML = '';
+
+                let productsAvailable = false;
+
+                querySnapshot.forEach((doc) => {
+                    const product = doc.data();
+                    const productId = doc.id;
+                    
+                    // --- MODIFICATION: Skip product if out of stock ---
+                    if (product.stockDisponible <= 0) {
+                        return; // This skips the current iteration and continues with the next product
+                    }
+
+                    productsAvailable = true; // Mark that at least one product is available to show
+
+                    if (!product.galeriaImagenes || product.galeriaImagenes.length === 0) {
+                        product.galeriaImagenes = [product.imagenUrl || 'https://placehold.co/400x400/e2e8f0/64748b?text=Regalo'];
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = `card bg-white rounded-lg shadow-md overflow-hidden flex flex-col`; // No longer need opacity class
+                    card.innerHTML = `
+                        <div class="cursor-pointer product-info-trigger relative group">
+                            <img class="product-image w-full h-56 object-cover bg-gray-200" src="${product.galeriaImagenes[0] || 'https://placehold.co/400x400/e2e8f0/64748b?text=Regalo'}" alt="${product.nombre}">
+                            <div class="absolute bottom-3 right-3 bg-white bg-opacity-70 rounded-full p-1.5 shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+                                </svg>
+                            </div>
+                            <div class="carousel-dots absolute bottom-2 left-0 right-0 flex justify-center space-x-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            </div>
+                        </div>
+                        <div class="p-4 flex flex-col flex-grow">
+                            <h3 class="text-lg font-bold text-gray-800 flex-grow cursor-pointer product-info-trigger">${product.nombre}</h3>
+                            <button data-product-id="${productId}" class="select-btn w-full mt-4 font-bold py-2 px-4 rounded-lg transition duration-300 bg-blue-500 text-white hover:bg-blue-600">
+                                Seleccionar
+                            </button>
+                        </div>
+                    `;
+                    card.dataset.product = JSON.stringify({ ...product, id: productId });
+                    productsGrid.appendChild(card);
+                });
+
+                // --- MODIFICATION: Check if any products were shown ---
+                if (!productsAvailable) {
+                    productsGrid.innerHTML = '<p class="col-span-full text-center">No hay regalos disponibles para esta edad en este momento.</p>';
+                } else {
+                    setupCarouselEvents();
+                }
+                
+            } catch (error) {
+                console.error("Error al cargar productos:", error);
+                productsGrid.innerHTML = '<p class="col-span-full text-center text-red-500">Error al cargar los regalos.</p>';
+            }
+        }
+
+        // --- CAROUSEL LOGIC ---
+        function setupCarouselEvents() {
+            document.querySelectorAll('.card').forEach(card => {
+                const productData = JSON.parse(card.dataset.product);
+                const imageElement = card.querySelector('.product-image');
+                const dotsContainer = card.querySelector('.carousel-dots');
+                let carouselInterval = null;
+
+                if (!productData.galeriaImagenes || productData.galeriaImagenes.length < 2) {
+                    dotsContainer.style.display = 'none';
+                } else {
+                     dotsContainer.innerHTML = '';
+                    productData.galeriaImagenes.forEach((_, index) => {
+                        const dot = document.createElement('span');
+                        dot.className = 'block w-2 h-2 rounded-full cursor-pointer';
+                        dot.classList.add(index === 0 ? 'bg-white' : 'bg-gray-400');
+                        dotsContainer.appendChild(dot);
+                    });
+                     dotsContainer.style.display = 'flex'; 
+                }
+
+                if (productData.galeriaImagenes && productData.galeriaImagenes.length > 1) {
+                    card.addEventListener('mouseenter', () => {
+                        let currentIndex = 0;
+                        carouselInterval = setInterval(() => {
+                            currentIndex = (currentIndex + 1) % productData.galeriaImagenes.length;
+                            imageElement.src = productData.galeriaImagenes[currentIndex];
+                            
+                            dotsContainer.querySelectorAll('span').forEach((dot, index) => {
+                                 dot.classList.toggle('bg-white', index === currentIndex);
+                                 dot.classList.toggle('bg-gray-400', index !== currentIndex);
+                            });
+
+                        }, 1200);
+                    });
+
+                    card.addEventListener('mouseleave', () => {
+                        clearInterval(carouselInterval);
+                        imageElement.src = productData.galeriaImagenes[0];
+                        dotsContainer.querySelectorAll('span').forEach((dot, index) => {
+                             dot.classList.toggle('bg-white', index === 0);
+                             dot.classList.toggle('bg-gray-400', index !== 0);
+                        });
+                    });
+                }
+                
+                const selectBtn = card.querySelector('.select-btn');
+                selectBtn.addEventListener('click', (e) => {
+                     e.stopPropagation();
+                    handleTempSelection(selectBtn, productData.id, productData.nombre);
+                });
+
+                card.querySelectorAll('.product-info-trigger').forEach(trigger => {
+                    trigger.addEventListener('click', () => openProductDetailModal(productData));
+                });
+            });
+        }
+        
+        function openProductDetailModal(productData) {
+            modalProductName.textContent = productData.nombre;
+            modalProductDescription.textContent = productData.descripcion;
+            modalProductImage.src = productData.galeriaImagenes[0] || 'https://placehold.co/400x400/e2e8f0/64748b?text=Regalo';
+            
+            modalSelectBtn.onclick = () => {
+                const cardButton = document.querySelector(`button.select-btn[data-product-id='${productData.id}']`);
+                if (cardButton && !cardButton.disabled) {
+                    handleTempSelection(cardButton, productData.id, productData.nombre);
+                }
+                productDetailModal.classList.add('hidden');
+            };
+            
+            modalSelectBtn.disabled = false; // No longer need to check stock here as only available products are shown
+            modalSelectBtn.classList.remove('btn-disabled');
+            modalSelectBtn.textContent = 'Seleccionar';
+
+            productDetailModal.classList.remove('hidden');
+        }
+
+        productModalCloseBtn.addEventListener('click', () => productDetailModal.classList.add('hidden'));
+
+        function handleTempSelection(buttonElement, productId, productName) {
+            tempSelectedGift = { productId, productName };
+            document.querySelectorAll('.select-btn').forEach(button => {
+                button.classList.remove('btn-selected');
+                button.textContent = 'Seleccionar';
+            });
+            buttonElement.classList.add('btn-selected');
+            buttonElement.textContent = 'Seleccionado ✔';
+            confirmSelectionBtn.disabled = false;
+            confirmSelectionBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+        
+        backToChildrenBtn.addEventListener('click', showChildrenView);
+        confirmSelectionBtn.addEventListener('click', handleConfirmGiftSelection);
+        modalCloseBtn.addEventListener('click', () => {
+            successModal.classList.add('hidden');
+            showChildrenView();
+        });
+
+        async function handleConfirmGiftSelection() {
+            if (!tempSelectedGift) return;
+
+            const originalButtonText = confirmSelectionBtn.innerHTML;
+            confirmSelectionBtn.disabled = true;
+            confirmSelectionBtn.innerHTML = `
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Guardando...
+            `;
+            
+            const { productId, productName } = tempSelectedGift;
+            const productDocRef = doc(db, "produccion", productId);
+            const childToUpdate = currentEmployee.hijos[currentChildIndex];
+
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const productDocSnap = await transaction.get(productDocRef);
+                    if (!productDocSnap.exists()) throw "Error: Este regalo ya no existe.";
+                    const productData = productDocSnap.data();
+                    if (productData.stockDisponible <= 0) throw "Lo sentimos, este regalo se acaba de agotar.";
+                    
+                    const employeeDocSnap = await transaction.get(employeeDocRef);
+                    if (!employeeDocSnap.exists()) throw "Error: No se encontró el empleado.";
+                    const currentEmployeeData = employeeDocSnap.data();
+                    const updatedHijos = [...currentEmployeeData.hijos]; 
+                    
+                    if(updatedHijos[currentChildIndex].regaloAsignado) throw "Ya se ha asignado un regalo para este hijo mientras confirmabas.";
+                    
+                    updatedHijos[currentChildIndex].regaloAsignado = true;
+                    
+                    const newStock = productData.stockDisponible - 1;
+                    
+                    transaction.update(productDocRef, { stockDisponible: newStock });
+                    transaction.update(employeeDocRef, { hijos: updatedHijos });
+
+                    const seleccionRef = doc(collection(db, "selecciones"));
+                    transaction.set(seleccionRef, {
+                        cedulaEmpleado: currentEmployee.id,
+                        nombreProducto: productName,
+                        idProducto: productId,
+                        fechaSeleccion: new Date(),
+                        edadHijo: childToUpdate.edad,
+                        nombreHijo: childToUpdate.nombreHijo
+                    });
+                });
+
+                const updatedEmployeeDoc = await getDoc(employeeDocRef);
+                currentEmployee = { id: updatedEmployeeDoc.id, ...updatedEmployeeDoc.data() };
+                successModal.classList.remove('hidden');
+
+            } catch (error) {
+                console.error("Error en la transacción:", error);
+                showMessage('error', `Error al confirmar: ${error}`);
+                showGiftsForChild(currentChildIndex);
+            } finally {
+                confirmSelectionBtn.disabled = false;
+                confirmSelectionBtn.innerHTML = originalButtonText;
+            }
+        }
+
+        function showMessage(type, message) {
+            userMessage.textContent = message;
+            userMessage.className = 'p-4 mb-4 text-sm rounded-lg'; 
+            if (type === 'info') userMessage.classList.add('bg-blue-100', 'text-blue-800');
+            else if (type === 'success') userMessage.classList.add('bg-green-100', 'text-green-800');
+            else if (type === 'error') userMessage.classList.add('bg-red-100', 'text-red-800');
+            userMessage.classList.remove('hidden'); 
+        }
+    </script>
+</body>
+</html>
+
